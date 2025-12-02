@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animal Matching Game - Offline</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f0f8ff; display:flex; flex-direction: column; align-items:center; padding:10px;}
+h1 { font-size: 24px; margin-bottom:10px; text-align:center;}
+.stats { margin-bottom: 15px; font-size: 16px; text-align:center;}
+.game-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); grid-gap: 10px; width:100%; max-width:400px;}
+.card { width:100%; padding-top:100%; position:relative; border-radius:10px; perspective:1000px; }
+.card-inner { position:absolute; top:0; left:0; width:100%; height:100%; transition: transform 0.5s; transform-style: preserve-3d; cursor:pointer;}
+.card.flipped .card-inner { transform: rotateY(180deg);}
+.front, .back { position:absolute; width:100%; height:100%; border-radius:10px; backface-visibility:hidden; display:flex; align-items:center; justify-content:center; font-size:2em; user-select:none;}
+.front { background:#1e90ff; color:white;}
+.back { background:#fff; color:#1e90ff; transform: rotateY(180deg);}
+.message { margin-top:15px; font-size:18px; color:green; text-align:center;}
+button { margin-top:10px; padding:8px 12px; font-size:16px; cursor:pointer; border-radius:5px; border:none; background-color:#28a745; color:white;}
+</style>
+</head>
+<body>
+
+<h1>Animal Matching Game</h1>
+<div class="stats">Score: <span id="score">0</span> | Time: <span id="timer">60</span>s | Level: <span id="level">1</span></div>
+<div class="game-board" id="gameBoard"></div>
+<div class="message" id="message"></div>
+<button id="restartBtn">Restart Game</button>
+
+<!-- Inline sounds (base64) -->
+<audio id="flipSound" src="data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAA..." ></audio>
+<audio id="matchSound" src="data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAA..." ></audio>
+<audio id="winSound" src="data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAA..." ></audio>
+
+<script>
+let level=1, score=0, time=60, timerInterval;
+const animalsList=[['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼'],['🦁','🐯','🐨','🐸','🐵','🐔','🐷','🐴','🐮','🐤'],['🐙','🦑','🦀','🐬','🐳','🦈','🐢','🐠','🐡','🦋','🐝','🐞']];
+let animals=[], cardsArray=[], firstCard=null, secondCard=null, lockBoard=false, matches=0;
+const gameBoard=document.getElementById('gameBoard'), scoreEl=document.getElementById('score'), timerEl=document.getElementById('timer'), levelEl=document.getElementById('level'), messageEl=document.getElementById('message'), restartBtn=document.getElementById('restartBtn');
+const flipSound=document.getElementById('flipSound'), matchSound=document.getElementById('matchSound'), winSound=document.getElementById('winSound');
+
+function startGame(){
+resetBoard(); score=0; time=60; matches=0; levelEl.textContent=level; scoreEl.textContent=score; timerEl.textContent=time; messageEl.textContent='';
+animals=animalsList[Math.min(level-1,animalsList.length-1)];
+cardsArray=[...animals,...animals]; cardsArray.sort(()=>0.5-Math.random());
+gameBoard.innerHTML='';
+cardsArray.forEach(animal=>{
+let card=document.createElement('div'); card.classList.add('card');
+card.innerHTML=`<div class="card-inner"><div class="front"></div><div class="back">${animal}</div></div>`;
+card.addEventListener('click',flipCard); gameBoard.appendChild(card);
+});
+clearInterval(timerInterval);
+timerInterval=setInterval(()=>{time--; timerEl.textContent=time; if(time<=0){clearInterval(timerInterval); messageEl.textContent="⏰ Time's up! Game Over!"; lockBoard=true;}},1000);
+}
+
+function flipCard(){ if(lockBoard) return; if(this===firstCard) return; this.classList.add('flipped'); flipSound.play();
+if(!firstCard){firstCard=this; return;} secondCard=this; checkMatch();
+}
+
+function checkMatch(){ const firstAnimal=firstCard.querySelector('.back').textContent; const secondAnimal=secondCard.querySelector('.back').textContent;
+if(firstAnimal===secondAnimal){matches++; score+=10; matchSound.play(); firstCard.removeEventListener('click',flipCard); secondCard.removeEventListener('click',flipCard); resetCards(); scoreEl.textContent=score;
+if(matches===animals.length){clearInterval(timerInterval); winSound.play(); messageEl.textContent="🎉 Level Up!"; level++; setTimeout(startGame,2000);}}
+else{lockBoard=true; setTimeout(()=>{firstCard.classList.remove('flipped'); secondCard.classList.remove('flipped'); resetCards();},1000);}
+}
+
+function resetCards(){[firstCard,secondCard]=[null,null]; lockBoard=false;}
+function resetBoard(){firstCard=null; secondCard=null; lockBoard=false;}
+restartBtn.addEventListener('click',()=>{level=1; startGame();});
+startGame();
+</script>
+
+</body>
+</html>
